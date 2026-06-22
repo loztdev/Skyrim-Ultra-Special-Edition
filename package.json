@@ -1,0 +1,15 @@
+{
+  "name": "skyrim-ultra-special-edition",
+  "version": "1.0.0",
+  "description": "An infinite Skyrim text-adventure RPG you play with any LLM API key (OpenAI, Anthropic, Google, xAI, Groq, OpenRouter, NanoGPT, or any OpenAI-compatible endpoint).",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "private": true
+}
