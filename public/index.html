@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Skyrim — Ultra Special Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================ SETUP ============================ -->
+  <section id="screen-setup" class="screen active">
+    <div class="parchment wide">
+      <h1 class="title-main">Skyrim</h1>
+      <p class="subtitle">⚔ Ultra Special Edition ⚔</p>
+      <p class="tagline">An infinite text-adventure RPG, played with the mind of any AI you choose.</p>
+
+      <div class="field">
+        <label for="provider">AI Provider</label>
+        <select id="provider"></select>
+      </div>
+
+      <div class="field">
+        <label for="baseUrl">API Base URL</label>
+        <input id="baseUrl" type="text" spellcheck="false" placeholder="https://..." />
+        <small id="baseUrlHint" class="hint"></small>
+      </div>
+
+      <div class="field">
+        <label for="apiKey">API Key <span id="keyLink"></span></label>
+        <input id="apiKey" type="password" spellcheck="false" autocomplete="off" placeholder="paste your key" />
+        <label class="checkline"><input type="checkbox" id="rememberKey" checked /> Remember on this device (stored only in your browser)</label>
+      </div>
+
+      <div class="field">
+        <label for="model">Model</label>
+        <div class="row">
+          <input id="model" list="modelList" type="text" spellcheck="false" placeholder="model id" />
+          <datalist id="modelList"></datalist>
+          <button id="loadModels" class="btn small">↻ Load live models</button>
+        </div>
+        <small id="modelStatus" class="hint"></small>
+      </div>
+
+      <details class="advanced">
+        <summary>Advanced settings</summary>
+        <div class="row gap">
+          <div class="field grow">
+            <label for="maxTokens">Max response tokens <small>(blank = provider default)</small></label>
+            <input id="maxTokens" type="number" min="64" step="64" placeholder="e.g. 1200" />
+          </div>
+          <div class="field grow">
+            <label for="temperature">Temperature <small>(blank = default; some models reject it)</small></label>
+            <input id="temperature" type="number" min="0" max="2" step="0.1" placeholder="e.g. 0.8" />
+          </div>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button id="testBtn" class="btn ghost">Test connection</button>
+        <button id="toCreateBtn" class="btn primary">Continue →</button>
+      </div>
+      <p id="setupMsg" class="msg"></p>
+
+      <div id="resumeBox" class="resume hidden">
+        <hr />
+        <p>A saved tale awaits. <button id="resumeBtn" class="btn small">Resume last save</button></p>
+      </div>
+      <p class="privacy">🔒 Your key is sent only from your browser to a small local proxy on this machine, then on to the provider you pick. Nothing is stored on any server.</p>
+    </div>
+  </section>
+
+  <!-- ======================== CHARACTER CREATE ======================== -->
+  <section id="screen-create" class="screen">
+    <div class="parchment wide">
+      <h2 class="title-sub">Forge Your Legend</h2>
+
+      <div class="row gap">
+        <div class="field grow">
+          <label for="charName">Name</label>
+          <input id="charName" type="text" maxlength="40" placeholder="e.g. Dovahkiin" />
+        </div>
+        <div class="field">
+          <label for="charGender">Gender</label>
+          <select id="charGender">
+            <option>Female</option><option>Male</option><option>Nonbinary</option><option value="unspecified">Unspecified</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="charRace">Race</label>
+        <select id="charRace"></select>
+        <small id="raceInfo" class="hint"></small>
+      </div>
+
+      <div class="row gap">
+        <div class="field grow">
+          <label for="charArchetype">Background / Class</label>
+          <select id="charArchetype"></select>
+          <small id="archInfo" class="hint"></small>
+        </div>
+        <div class="field grow">
+          <label for="charStone">Standing Stone</label>
+          <select id="charStone"></select>
+          <small id="stoneInfo" class="hint"></small>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="charDifficulty">Difficulty</label>
+        <select id="charDifficulty"></select>
+        <small id="diffInfo" class="hint"></small>
+      </div>
+
+      <div class="field">
+        <label for="charScenario">Opening</label>
+        <select id="charScenario"></select>
+        <small id="scenInfo" class="hint"></small>
+        <textarea id="customStart" class="hidden" rows="3" placeholder="Describe where and how your tale begins..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button id="backToSetup" class="btn ghost">← Back</button>
+        <button id="beginBtn" class="btn primary">Begin the Adventure ⚔</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ GAME ============================ -->
+  <section id="screen-game" class="screen">
+    <header id="hud">
+      <div class="hud-id">
+        <span id="hudName">—</span>
+        <span id="hudMeta" class="hud-meta">—</span>
+      </div>
+      <div class="bars">
+        <div class="bar hp"><span class="bar-fill" id="barHp"></span><span class="bar-label" id="lblHp">HP</span></div>
+        <div class="bar mag"><span class="bar-fill" id="barMag"></span><span class="bar-label" id="lblMag">Magicka</span></div>
+        <div class="bar sta"><span class="bar-fill" id="barSta"></span><span class="bar-label" id="lblSta">Stamina</span></div>
+      </div>
+      <div class="hud-right">
+        <span id="hudGold" class="coin">⬤ 0</span>
+        <button id="menuBtn" class="btn small ghost">☰ Menu</button>
+      </div>
+    </header>
+
+    <div id="game-body">
+      <main id="story" aria-live="polite"></main>
+      <aside id="sidebar">
+        <div class="panel">
+          <h3>📍 Location</h3>
+          <p id="sideLocation">—</p>
+        </div>
+        <div class="panel">
+          <h3>🎒 Inventory</h3>
+          <ul id="sideInventory"><li class="muted">empty</li></ul>
+        </div>
+        <div class="panel">
+          <h3>📜 Quests</h3>
+          <ul id="sideQuests"><li class="muted">none</li></ul>
+        </div>
+        <div class="panel">
+          <h3>✨ Effects · Shouts</h3>
+          <ul id="sideEffects"><li class="muted">none</li></ul>
+        </div>
+      </aside>
+    </div>
+
+    <form id="inputBar">
+      <input id="actionInput" type="text" autocomplete="off" placeholder="What do you do? (e.g. 'Draw my sword and face the dragon')" />
+      <button id="sendBtn" class="btn primary" type="submit">Act</button>
+      <button id="stopBtn" class="btn ghost hidden" type="button">■ Stop</button>
+    </form>
+    <div id="quickActions" class="quick"></div>
+  </section>
+
+  <!-- ============================ MENU MODAL ============================ -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-card parchment">
+      <h2 class="title-sub">Menu</h2>
+      <div class="menu-grid">
+        <button id="mResume" class="btn">↩ Close</button>
+        <button id="mSave" class="btn">💾 Save</button>
+        <button id="mExport" class="btn">⬇ Export save</button>
+        <button id="mImport" class="btn">⬆ Import save</button>
+        <button id="mSettings" class="btn">⚙ Connection</button>
+        <button id="mNew" class="btn danger">✦ New game</button>
+      </div>
+      <p id="menuMsg" class="msg"></p>
+      <input id="importFile" type="file" accept="application/json" class="hidden" />
+    </div>
+  </div>
+
+</div>
+
+<script src="js/providers.js"></script>
+<script src="js/lore.js"></script>
+<script src="js/llm.js"></script>
+<script src="js/game.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
