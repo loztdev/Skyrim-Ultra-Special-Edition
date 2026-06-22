@@ -37,12 +37,12 @@
       </div>
 
       <div class="field">
-        <label for="model">Model</label>
+        <label for="modelSelect">Model</label>
         <div class="row">
-          <input id="model" list="modelList" type="text" spellcheck="false" placeholder="model id" />
-          <datalist id="modelList"></datalist>
+          <select id="modelSelect"></select>
           <button id="loadModels" class="btn small">↻ Load live models</button>
         </div>
+        <input id="model" type="text" spellcheck="false" placeholder="…or type any model id" style="margin-top:8px" />
         <small id="modelStatus" class="hint"></small>
       </div>
 

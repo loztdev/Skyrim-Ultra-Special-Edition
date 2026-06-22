@@ -38,15 +38,42 @@
     if (reset || !conn.model) { conn.model = p.defaultModel; $('model').value = p.defaultModel; }
     $('apiKey').placeholder = p.keyPrefixHint || 'paste your key';
     $('keyLink').innerHTML = p.keyUrl ? `<a href="${p.keyUrl}" target="_blank" rel="noopener">get a key ↗</a>` : '';
-    // curated fallback into datalist immediately
+    // curated fallback into the dropdown immediately
     fillModelList(p.fallbackModels);
     $('modelStatus').textContent = 'Tip: click “Load live models” to pull the provider’s current model list.';
   }
 
+  // Populate the model dropdown. Keeps the current selection if still present,
+  // and always offers a "custom" escape hatch that reveals the text box.
   function fillModelList(models) {
-    const dl = $('modelList');
-    dl.innerHTML = '';
-    (models || []).forEach(m => { const o = document.createElement('option'); o.value = m; dl.appendChild(o); });
+    const sel = $('modelSelect');
+    const current = (conn.model || $('model').value || '').trim();
+    sel.innerHTML = '';
+    const list = [...(models || [])];
+    if (current && !list.includes(current)) list.unshift(current);
+    list.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m; sel.appendChild(o); });
+    const custom = document.createElement('option');
+    custom.value = '__custom__'; custom.textContent = '✎ Custom model id…';
+    sel.appendChild(custom);
+    if (current && list.includes(current)) { sel.value = current; $('model').value = current; }
+    else if (list.length) { sel.value = list[0]; conn.model = list[0]; $('model').value = list[0]; }
+  }
+
+  // Selecting from the dropdown updates the text box (the source of truth).
+  function onModelSelect() {
+    const v = $('modelSelect').value;
+    if (v === '__custom__') { $('model').focus(); $('model').select && $('model').select(); return; }
+    $('model').value = v;
+    conn.model = v;
+  }
+
+  // Point the dropdown at whatever is in the text box (or "Custom" if unknown).
+  function syncModelSelect() {
+    const sel = $('modelSelect');
+    const v = ($('model').value || '').trim();
+    let found = false;
+    for (const o of sel.options) { if (o.value === v) { sel.value = v; found = true; break; } }
+    if (!found) sel.value = '__custom__';
   }
 
   function readConnFromForm() {
@@ -83,6 +110,7 @@
     $('model').value = conn.model;
     $('maxTokens').value = conn.maxTokens;
     $('temperature').value = conn.temperature;
+    syncModelSelect();
   }
 
   async function onLoadModels() {
@@ -95,9 +123,10 @@
     try {
       const models = await fetchModels(p, conn.baseUrl, conn.apiKey);
       if (!models.length) throw new Error('No models returned.');
+      if (!conn.model || !models.includes(conn.model)) conn.model = (p.defaultModel && models.includes(p.defaultModel)) ? p.defaultModel : models[0];
+      $('model').value = conn.model;
       fillModelList(models);
-      if (!conn.model || !models.includes(conn.model)) { conn.model = p.defaultModel && models.includes(p.defaultModel) ? p.defaultModel : models[0]; $('model').value = conn.model; }
-      setMsg('modelStatus', `✓ ${models.length} models available. Pick one in the box above.`, 'ok');
+      setMsg('modelStatus', `✓ ${models.length} models available — choose one from the dropdown.`, 'ok');
     } catch (e) {
       fillModelList(p.fallbackModels);
       setMsg('modelStatus', 'Could not fetch live list (' + e.message + '). Using a built-in fallback list — you can also type any model id.', 'err');
@@ -359,6 +388,8 @@
     $('backToSetup').addEventListener('click', () => show('screen-setup'));
     $('beginBtn').addEventListener('click', beginGame);
     $('provider').addEventListener('change', () => { readConnFromForm(); });
+    $('modelSelect').addEventListener('change', onModelSelect);
+    $('model').addEventListener('input', () => { conn.model = $('model').value.trim(); syncModelSelect(); });
 
     $('inputBar').addEventListener('submit', (e) => {
       e.preventDefault();

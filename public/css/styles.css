@@ -84,7 +84,7 @@ textarea { resize: vertical; }
 
 .row { display: flex; gap: 10px; align-items: flex-end; }
 .row.gap { gap: 16px; }
-.row #model { flex: 1; }
+.row #model, .row #modelSelect { flex: 1; min-width: 0; }
 
 details.advanced { margin: 6px 0 14px; border-top: 1px solid var(--edge); padding-top: 12px; }
 details.advanced summary { cursor: pointer; color: var(--gold); font-family: 'Cinzel'; font-size: .78rem; letter-spacing: .1em; }
